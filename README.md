@@ -1,6 +1,6 @@
 # libffi-rs: Rust bindings for [libffi](https://sourceware.org/libffi/)
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/tov/libffi-rs/test.yml?branch=master)](https://github.com/tov/libffi-rs/actions)
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/tov/libffi-rs/test.yml?branch=main)](https://github.com/tov/libffi-rs/actions)
 [![Documentation](https://img.shields.io/docsrs/libffi/latest)](https://docs.rs/libffi/latest/libffi/)
 [![Crates.io](https://img.shields.io/crates/v/libffi.svg?maxAge=2592000)](https://crates.io/crates/libffi)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE-MIT)
@@ -66,7 +66,7 @@ fn main() {
 }
 ```
 
-More examples are available in the [examples folder](https://github.com/libffi-rs/libffi-rs/tree/master/libffi-rs/examples).
+More examples are available in the [examples folder](https://github.com/libffi-rs/libffi-rs/tree/main/libffi-rs/examples).
 
 [the `libffi-sys` crate]: https://crates.io/crates/libffi-sys/
 [the `libffi-sys` documentation]: https://docs.rs/libffi-sys/#usage
