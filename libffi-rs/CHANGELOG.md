@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog] and this project adheres to
 
 ## [Unreleased]
 
+- Add `high::FnPtrN::as_fun` to get the underlying `fn` pointer.
 - Fix use-after-free when a copied `high::FnPtrN` outlives its closure;
   `code_ptr` now ties it to the borrow of the closure.
 - Fix data races and aliased `&mut` through `high::FnPtrN`, which is no longer

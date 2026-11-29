@@ -238,6 +238,16 @@ macro_rules! define_closure_mod {
                 pub fn call(&self, $( $T : $T, )*) -> R {
                     (self.func)($( $T, )*)
                 }
+
+                /// Gets the wrapped [`fn`] pointer, e.g. to pass it to C.
+                ///
+                /// The pointer no longer carries the lifetime of the
+                /// closure, so it is `unsafe` to call: the caller must
+                /// ensure the closure is still alive and that it is not
+                /// called concurrently from multiple threads.
+                pub fn as_fun(&self) -> unsafe extern "C" fn($( $T, )*) -> R {
+                    self.func
+                }
             }
 
             // We use tuples of pointers to describe the arguments, and we
@@ -642,6 +652,16 @@ mod test {
         let closure = Closure2::new_with_cif(cif, &f);
 
         assert_eq!(12, closure.code_ptr().call(5, 6));
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore = "Miri cannot execute libffi-generated closures")]
+    fn as_fun() {
+        let f = |y: u64, z: u64| y + z;
+        let closure = Closure2::new(&f);
+        let fun: unsafe extern "C" fn(u64, u64) -> u64 = closure.code_ptr().as_fun();
+
+        assert_eq!(11, unsafe { fun(5, 6) });
     }
 
     #[test]
