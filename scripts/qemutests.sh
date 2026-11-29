@@ -49,6 +49,14 @@ set_globals() {
         GCC_ARCH=arm
         QEMU_ARCH=arm
         ABI=gnueabihf
+    elif [ "$1" == "loongarch64-unknown-linux-gnu" ]; then
+        GCC_ARCH=loongarch64
+        QEMU_ARCH=loongarch64
+        ABI=gnu
+    elif [ "$1" == "powerpc-unknown-linux-gnu" ]; then
+        GCC_ARCH=powerpc
+        QEMU_ARCH=ppc
+        ABI=gnu
     elif [ "$1" == "powerpc64-unknown-linux-gnu" ]; then
         GCC_ARCH=powerpc64
         QEMU_ARCH=ppc64
@@ -74,7 +82,7 @@ set_globals() {
 
 FAILED=""
 GCC_VERSION=$(gcc --version | grep -oE -m 1 '[0-9]+\.[0-9]+\.[0-9]+' | head -1 | cut -d . -f 1)
-TARGETS=("armv7-unknown-linux-gnueabihf" "powerpc64le-unknown-linux-gnu" "powerpc64-unknown-linux-gnu " "riscv64gc-unknown-linux-gnu" "s390x-unknown-linux-gnu" "sparc64-unknown-linux-gnu")
+TARGETS=("armv7-unknown-linux-gnueabihf" "loongarch64-unknown-linux-gnu" "powerpc-unknown-linux-gnu" "powerpc64le-unknown-linux-gnu" "powerpc64-unknown-linux-gnu" "riscv64gc-unknown-linux-gnu" "s390x-unknown-linux-gnu" "sparc64-unknown-linux-gnu")
 TOOLCHAINS=("1.78.0" "stable")
 export CARGO_TERM_COLOR=always
 

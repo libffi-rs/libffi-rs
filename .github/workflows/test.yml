@@ -25,6 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        platform:
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc }
+          - { runner: windows-latest, target: i686-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
         toolchain:
           - 1.78.0
           - stable
@@ -32,15 +36,16 @@ jobs:
           - "--no-default-features"
           - "--features std"
           - "--features std,system"
-    runs-on: windows-latest
-    name: windows-msvc ${{ matrix.toolchain }} ${{ matrix.features }}
+    runs-on: ${{ matrix.platform.runner }}
+    name: ${{ matrix.platform.target }} ${{ matrix.toolchain }} ${{ matrix.features }}
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.toolchain }}
+          targets: ${{ matrix.platform.target }}
       - name: Run tests
-        run: cargo test --workspace ${{ matrix.features }}
+        run: cargo test --workspace --target ${{ matrix.platform.target }} ${{ matrix.features }}
 
   windows-gnu:
     strategy:
@@ -118,6 +123,35 @@ jobs:
       - name: Run tests
         run: 'cargo test --workspace ${{ matrix.features }}'
 
+  linux-extra:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { target: i686-unknown-linux-gnu, packages: gcc-multilib }
+          - { target: x86_64-unknown-linux-musl, packages: musl-tools }
+        toolchain:
+          - 1.78.0
+          - stable
+        features:
+          - "--no-default-features"
+          - "--features std"
+    runs-on: ubuntu-24.04
+    name: ${{ matrix.platform.target }} ${{ matrix.toolchain }} ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.platform.packages }}
+      - name: Expose kernel headers to musl-gcc
+        if: endsWith(matrix.platform.target, '-musl')
+        run: sudo ln -s /usr/include/linux /usr/include/asm-generic /usr/include/x86_64-linux-gnu/asm /usr/include/x86_64-linux-musl/
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          targets: ${{ matrix.platform.target }}
+      - name: Run tests
+        run: cargo test --workspace --target ${{ matrix.platform.target }} ${{ matrix.features }}
+
   free-bsd:
     runs-on: ubuntu-latest
     name: FreeBSD
@@ -137,7 +171,7 @@ jobs:
 
   qemu:
     runs-on: ubuntu-latest
-    name: QEMU (armv7, powerpc64, powerpc64le, riscv64, s390x, sparc64)
+    name: QEMU (armv7, loongarch64, powerpc, powerpc64, powerpc64le, riscv64, s390x, sparc64)
     steps:
       - uses: actions/checkout@v6
       - name: Setup and run tests
