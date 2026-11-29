@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog] and this project adheres to
 [Keep a Changelog]: http://keepachangelog.com/en/1.0.0/
 [Semantic Versioning]: http://semver.org/spec/v2.0.0.html
 
+## [Unreleased]
+
+- Fix out-of-bounds write on 32-bit MIPS by adding the missing
+  `ffi_cif::rstruct_flag` field.
+
 ## [4.2.2] - 2026-09-06
 
 - Fix cross-compilation regression from libffi update
