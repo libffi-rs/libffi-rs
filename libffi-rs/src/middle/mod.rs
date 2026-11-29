@@ -14,7 +14,7 @@ use alloc::boxed::Box;
 use core::any::Any;
 use core::ffi::{c_uint, c_void};
 use core::marker::PhantomData;
-use core::ptr::{null_mut, NonNull};
+use core::ptr::{addr_of, null_mut, NonNull};
 
 mod types;
 mod util;
@@ -350,7 +350,7 @@ impl Cif {
         );
 
         low::call_return_into(
-            &self.cif as *const _ as *mut _,
+            addr_of!(self.cif) as *mut _,
             fun,
             args.as_ptr() as *mut *mut c_void,
             ret.0,
@@ -362,7 +362,7 @@ impl Cif {
     /// This can be used for passing a `middle::Cif` to functions from the
     /// [`low`](crate::low) and [`raw`](crate::raw) modules.
     pub fn as_raw_ptr(&self) -> *mut low::ffi_cif {
-        &self.cif as *const _ as *mut _
+        addr_of!(self.cif) as *mut _
     }
 }
 

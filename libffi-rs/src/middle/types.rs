@@ -192,14 +192,14 @@ unsafe fn ffi_type_array_destroy(victim: Owned<TypeArray_>) {
         current = current.add(1);
     }
 
-    libc::free(victim as *mut libc::c_void);
+    libc::free(victim.cast::<libc::c_void>());
 }
 
 /// Destroys a `Type_` if it was dynamically allocated.
 unsafe fn ffi_type_destroy(victim: Owned<Type_>) {
     if (*victim).type_ == low::type_tag::STRUCT {
         ffi_type_array_destroy((*victim).elements);
-        libc::free(victim as *mut libc::c_void);
+        libc::free(victim.cast::<libc::c_void>());
     }
 }
 

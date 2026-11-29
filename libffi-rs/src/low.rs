@@ -108,7 +108,7 @@ impl CodePtr {
     }
 
     pub(crate) unsafe fn as_any_ref_<T>(&self) -> &T {
-        &*(addr_of!(self.0) as *const T)
+        &*(addr_of!(self.0).cast::<T>())
     }
 
     /// Gets the code pointer typed as a `const void*`.
@@ -442,7 +442,7 @@ pub unsafe fn call<R>(cif: *mut ffi_cif, fun: CodePtr, args: *mut *mut c_void) -
             if cfg!(target_endian = "big") {
                 call_return_small_big_endian_result((*(*cif).rtype).type_, &result)
             } else {
-                (&result as *const usize).cast::<R>().read()
+                addr_of!(result).cast::<R>().read()
             }
         }
     } else {
@@ -671,7 +671,7 @@ pub fn try_closure_alloc() -> Option<(*mut ffi_closure, CodePtr)> {
 /// The closure cannot be null and must be a valid pointer to a closure allocated with
 /// [`closure_alloc`].
 pub unsafe fn closure_free(closure: *mut ffi_closure) {
-    raw::ffi_closure_free(closure as *mut c_void);
+    raw::ffi_closure_free(closure.cast::<c_void>());
 }
 
 /// The type of function called by a closure.
@@ -880,7 +880,7 @@ pub unsafe fn prep_closure_mut<U, R>(
         closure,
         cif,
         Some(mem::transmute::<CallbackMut<U, R>, RawCallback>(callback)),
-        userdata as *mut c_void,
+        userdata.cast::<c_void>(),
         code.as_mut_ptr(),
     );
     status_to_result(status, ())
