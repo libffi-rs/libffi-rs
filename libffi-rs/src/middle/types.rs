@@ -94,7 +94,7 @@ unsafe fn ffi_type_array_len(mut array: TypeArray_) -> usize {
     let mut count = 0;
     while !(*array).is_null() {
         count += 1;
-        array = array.offset(1);
+        array = array.add(1);
     }
     count
 }
@@ -189,7 +189,7 @@ unsafe fn ffi_type_array_destroy(victim: Owned<TypeArray_>) {
     let mut current = victim;
     while !(*current).is_null() {
         ffi_type_destroy(*current);
-        current = current.offset(1);
+        current = current.add(1);
     }
 
     libc::free(victim as *mut libc::c_void);
