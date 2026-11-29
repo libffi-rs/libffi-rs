@@ -1,4 +1,4 @@
-//! This module defines the different ffi_abi values for each platform.
+//! This module defines the different `ffi_abi` values for each platform.
 //!
 //! This module is set-up to define all the constants for each platform, but only export those which
 //! are actually relevant to the target arch. This is done as a compile check to ensure the code
