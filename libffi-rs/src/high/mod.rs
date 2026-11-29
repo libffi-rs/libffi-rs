@@ -67,6 +67,31 @@
 //! ```
 //!
 //! Invoking the closure a second time will panic.
+//!
+//! # Code pointers
+//!
+//! A code pointer borrows the closure it came from, so it cannot be
+//! used once the closure is gone:
+//!
+//! ```compile_fail,E0716
+//! use libffi::high::Closure0;
+//!
+//! let f = || ();
+//! let fun = *Closure0::new(&f).code_ptr();
+//! fun.call();
+//! ```
+//!
+//! Nor can it be shared with other threads, since the closure need not
+//! be thread-safe:
+//!
+//! ```compile_fail,E0277
+//! use libffi::high::Closure0;
+//!
+//! let f = || ();
+//! let closure = Closure0::new(&f);
+//! let fun = closure.code_ptr();
+//! std::thread::scope(|s| { s.spawn(|| fun.call()); });
+//! ```
 
 pub use crate::middle::{ffi_abi_FFI_DEFAULT_ABI, FfiAbi};
 
@@ -75,6 +100,17 @@ pub use types::{CType, Type};
 
 pub mod call;
 pub use call::*;
+
+/// The userdata of a mutable closure, with the types of the wrapped
+/// callback and its userdata erased.
+///
+/// The flag detects reentrant calls, which would otherwise alias the
+/// `&mut` userdata.
+struct MutUserdata {
+    callback: unsafe extern "C" fn(),
+    userdata: *mut (),
+    running: core::cell::Cell<bool>,
+}
 
 #[cfg(not(feature = "std"))]
 unsafe fn segfault() {
@@ -137,7 +173,9 @@ macro_rules! define_closure_mod {
         /// CIF and closure types organized by function arity.
         #[allow(clippy::too_many_arguments)]
         pub mod $module {
+            use alloc::boxed::Box;
             use core::any::Any;
+            use core::cell::Cell;
             use core::marker::PhantomData;
             use core::{mem, ptr};
 
@@ -180,11 +218,14 @@ macro_rules! define_closure_mod {
             }
 
             /// A lifetime carrying wrapper type for [`fn`] pointers.
+            ///
+            /// It is neither [`Send`] nor [`Sync`], since the closure it
+            /// invokes need not be.
             #[derive(Clone, Copy)]
             #[repr(transparent)]
             pub struct $fnptr<'a, $( $T, )* R> {
                 func: extern "C" fn($( $T, )*) -> R,
-                _lifetime: PhantomData<&'a extern "C" fn($( $T, )*) -> R>,
+                _marker: PhantomData<(&'a (), *const ())>,
             }
             impl<'a, $( $T, )* R> $fnptr<'a, $( $T, )* R> {
                 /// Call the wrapped [`fn`] pointer.
@@ -233,7 +274,7 @@ macro_rules! define_closure_mod {
             impl<'a, $( $T, )* R: CType> $closure<'a, $( $T, )* R> {
                 /// Gets the C code pointer that is used to invoke the
                 /// closure.
-                pub fn code_ptr(&self) -> & $fnptr <'a, $( $T, )* R> {
+                pub fn code_ptr(&self) -> & $fnptr <'_, $( $T, )* R> {
                     // Safety: Here we produce an FnPtrN wrapper for
                     // the correct `fn` pointer, which is repr(transparent)
                     // and therefore reference, layout, and otherwise ABI compatible
@@ -311,8 +352,12 @@ macro_rules! define_closure_mod {
 
             /// A mutable, typed closure with the given argument and
             /// result types.
+            ///
+            /// Calling the closure from within its own callback aborts the
+            /// process.
             pub struct $closure_mut<'a, $( $T, )* R> {
                 untyped: middle::Closure<'a>,
+                _userdata: Box<MutUserdata>,
                 _marker: PhantomData<fn($( $T, )*) -> R>,
             }
 
@@ -331,7 +376,7 @@ macro_rules! define_closure_mod {
             impl<'a, $( $T, )* R: CType> $closure_mut<'a, $( $T, )* R> {
                 /// Gets the C code pointer that is used to invoke the
                 /// closure.
-                pub fn code_ptr(&self) -> & $fnptr <'a, $( $T, )* R> {
+                pub fn code_ptr(&self) -> & $fnptr <'_, $( $T, )* R> {
                     unsafe {
                         self.untyped.instantiate_code_ptr()
                     }
@@ -347,16 +392,48 @@ macro_rules! define_closure_mod {
                                      callback: $callback_mut<U, $( $T, )* R::RetType>,
                                      userdata: &'a mut U) -> Self
                 {
-                    let callback: middle::CallbackMut<U, R::RetType>
+                    let callback: unsafe extern "C" fn()
                         = unsafe { mem::transmute(callback) };
+                    let userdata = Box::new(MutUserdata {
+                        callback,
+                        userdata: ptr::from_mut(userdata).cast(),
+                        running: Cell::new(false),
+                    });
+                    let callback: $callback<MutUserdata, $( $T, )* R::RetType>
+                        = Self::guarded_callback::<U>;
+                    let callback: middle::Callback<MutUserdata, R::RetType>
+                        = unsafe { mem::transmute(callback) };
+                    // Safety: The userdata is boxed and outlives the
+                    // closure, which is dropped first.
                     let closure
-                        = middle::Closure::new_mut(cif.untyped,
-                                                   callback,
-                                                   userdata);
+                        = middle::Closure::new(cif.untyped,
+                                               callback,
+                                               unsafe { &*ptr::from_ref(&*userdata) });
                     $closure_mut {
                         untyped: closure,
+                        _userdata: userdata,
                         _marker: PhantomData,
                     }
+                }
+
+                extern "C" fn guarded_callback<U>
+                    (cif:      &low::ffi_cif,
+                     result:   &mut R::RetType,
+                     args:     &($( &$T, )*),
+                     userdata: &MutUserdata)
+                {
+                    abort_on_panic!("Cannot call a mutable closure reentrantly", {
+                        assert!(!userdata.running.replace(true));
+                    });
+                    // Safety: `from_parts` stored a callback and userdata
+                    // of these types, and the userdata is not otherwise
+                    // borrowed while the flag is set.
+                    unsafe {
+                        let callback: $callback_mut<U, $( $T, )* R::RetType>
+                            = mem::transmute(userdata.callback);
+                        callback(cif, result, args, &mut *userdata.userdata.cast());
+                    }
+                    userdata.running.set(false);
                 }
             }
 
@@ -398,8 +475,8 @@ macro_rules! define_closure_mod {
             /// A one-shot, typed closure with the given argument and
             /// result types.
             pub struct $closure_once<$( $T, )* R> {
-                untyped: middle::ClosureOnce,
-                _marker: PhantomData<fn($( $T, )*) -> R>,
+                closure: $closure_mut<'static, $( $T, )* R>,
+                _userdata: Box<dyn Any>,
             }
 
             impl<$($T: CType,)* R: CType> $closure_once<$($T,)* R> {
@@ -463,9 +540,7 @@ macro_rules! define_closure_mod {
                 /// Gets the C code pointer that is used to invoke the
                 /// closure.
                 pub fn code_ptr(&self) -> & $fnptr <'_, $( $T, )* R> {
-                    unsafe {
-                        self.untyped.instantiate_code_ptr()
-                    }
+                    self.closure.code_ptr()
                 }
 
                 /// Constructs a one-shot closure callable from C from a CIF
@@ -480,15 +555,16 @@ macro_rules! define_closure_mod {
                     userdata: U)
                     -> Self
                 {
-                    let callback: middle::CallbackOnce<U, R::RetType>
-                        = unsafe { mem::transmute(callback) };
+                    let mut userdata = Box::new(Some(userdata));
+                    // Safety: The userdata is boxed and outlives the
+                    // closure, which is dropped first.
                     let closure
-                        = middle::ClosureOnce::new(cif.untyped,
+                        = $closure_mut::from_parts(cif,
                                                    callback,
-                                                   userdata);
+                                                   unsafe { &mut *ptr::from_mut(&mut *userdata) });
                     $closure_once {
-                        untyped: closure,
-                        _marker: PhantomData,
+                        closure,
+                        _userdata: userdata,
                     }
                 }
             }
