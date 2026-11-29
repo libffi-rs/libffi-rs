@@ -119,7 +119,7 @@ pub fn configure_libffi(prefix: PathBuf, build_dir: &Path) {
     }
     command.env("CFLAGS", cflags);
 
-    for (k, v) in c_compiler.env() {
+    for (k, v) in c_compiler.get_envs() {
         command.env(k, v);
     }
 

@@ -25,7 +25,7 @@ check_only = []
 features = ["std", "system"]
 
 [build-dependencies]
-cc = "1.0"
+cc = "1.7"
 
 [lints]
 workspace = true
