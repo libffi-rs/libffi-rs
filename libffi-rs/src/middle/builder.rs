@@ -71,6 +71,7 @@ impl Default for Builder {
 
 impl Builder {
     /// Constructs a `Builder`.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             args: alloc::vec![],
@@ -80,12 +81,14 @@ impl Builder {
     }
 
     /// Adds a type to the argument type list.
+    #[must_use]
     pub fn arg(mut self, type_: Type) -> Self {
         self.args.push(type_);
         self
     }
 
     /// Adds several types to the argument type list.
+    #[must_use]
     pub fn args<I>(mut self, types: I) -> Self
     where
         I: IntoIterator<Item = Type>,
@@ -95,18 +98,21 @@ impl Builder {
     }
 
     /// Sets the result type.
+    #[must_use]
     pub fn res(mut self, type_: Type) -> Self {
         self.res = type_;
         self
     }
 
     /// Sets the calling convention.
+    #[must_use]
     pub fn abi(mut self, abi: super::FfiAbi) -> Self {
         self.abi = abi;
         self
     }
 
     /// Builds a CIF.
+    #[must_use]
     pub fn into_cif(self) -> super::Cif {
         self.try_into_cif().expect("low::prep_cif")
     }
@@ -129,6 +135,7 @@ impl Builder {
     /// # Result
     ///
     /// The new closure.
+    #[must_use]
     pub fn into_closure<U, R>(
         self,
         callback: super::Callback<U, R>,
@@ -160,6 +167,7 @@ impl Builder {
     /// # Result
     ///
     /// The new closure.
+    #[must_use]
     pub fn into_closure_mut<U, R>(
         self,
         callback: super::CallbackMut<U, R>,
@@ -191,6 +199,7 @@ impl Builder {
     /// # Result
     ///
     /// The new closure.
+    #[must_use]
     pub fn into_closure_once<U: Any, R>(
         self,
         callback: super::CallbackOnce<U, R>,
