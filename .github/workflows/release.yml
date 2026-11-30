@@ -1,7 +1,16 @@
 name: Release
 
 on:
-  workflow_dispatch
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to release
+        type: choice
+        options:
+          - workspace
+          - libffi
+          - libffi-sys
+        default: workspace
 permissions:
   contents: write
 jobs:
@@ -22,4 +31,4 @@ jobs:
       - name: Cargo Authentication
         run: cargo login ${{ secrets.CRATES_IO_TOKEN }}
       - name: Release
-        run: cargo release --execute --no-confirm
+        run: cargo release --execute --no-confirm ${{ inputs.package == 'workspace' && '--workspace' || format('--package {0}', inputs.package) }}
