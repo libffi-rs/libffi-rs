@@ -114,6 +114,7 @@ pub fn configure_libffi(prefix: PathBuf, build_dir: &Path) {
     }
     command.env("CFLAGS", cflags);
 
+    #[expect(deprecated)]
     for (k, v) in c_compiler.env() {
         command.env(k, v);
     }
