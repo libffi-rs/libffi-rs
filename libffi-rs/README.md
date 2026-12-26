@@ -40,7 +40,7 @@ libffi = { version = "5.3.0", features = ["system"] }
 See [the `libffi-sys` documentation] for more information about how it
 finds C libffi.
 
-This crate supports Rust version 1.78 and later.
+This crate supports Rust version 1.81 and later.
 
 ### Examples
 

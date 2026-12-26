@@ -43,7 +43,7 @@
 //!
 //! to your `Cargo.toml` instead.
 //!
-//! This crate supports Rust version 1.78 and later.
+//! This crate supports Rust version 1.81 and later.
 
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]

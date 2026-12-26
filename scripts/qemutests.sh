@@ -83,7 +83,7 @@ set_globals() {
 FAILED=""
 GCC_VERSION=$(gcc --version | grep -oE -m 1 '[0-9]+\.[0-9]+\.[0-9]+' | head -1 | cut -d . -f 1)
 TARGETS=("armv7-unknown-linux-gnueabihf" "loongarch64-unknown-linux-gnu" "powerpc-unknown-linux-gnu" "powerpc64le-unknown-linux-gnu" "powerpc64-unknown-linux-gnu" "riscv64gc-unknown-linux-gnu" "s390x-unknown-linux-gnu" "sparc64-unknown-linux-gnu")
-TOOLCHAINS=("1.78.0" "stable")
+TOOLCHAINS=("1.81.0" "stable")
 export CARGO_TERM_COLOR=always
 
 if [ "${1}" = "SETUP" ]; then
@@ -121,8 +121,8 @@ for target in ${TARGETS[@]}; do
     export "CARGO_TARGET_${TARGET_TRIPLE}_RUNNER=qemu-$QEMU_ARCH -L /usr/$GCC_ARCH-linux-$ABI/"
 
     for toolchain in ${TOOLCHAINS[@]}; do
-        # Skip testing powerpc targets on toolchain 1.78.0
-        if [[ "${toolchain}" == "1.78.0" && ( "${target}" == "powerpc64-unknown-linux-gnu" || "${target}" == "powerpc64le-unknown-linux-gnu" ) ]]; then
+        # Skip testing powerpc targets on toolchain 1.81.0
+        if [[ "${toolchain}" == "1.81.0" && ( "${target}" == "powerpc64-unknown-linux-gnu" || "${target}" == "powerpc64le-unknown-linux-gnu" ) ]]; then
             if [ -z ${CI+x} ]; then
                 echo "Skipping ${target} on toolchain ${toolchain}"
             else

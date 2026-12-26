@@ -44,7 +44,7 @@ libffi = { version = "5.1.1", features = ["system"] }
 See [the `libffi-sys` documentation] for more information about how it
 finds C libffi.
 
-This crate supports Rust version 1.78 and later.
+This crate supports Rust version 1.81 and later.
 
 ### Examples
 
@@ -73,7 +73,7 @@ More examples are available in the [examples folder](https://github.com/libffi-r
 
 ## MSRV
 
-The minimum supported Rust version (MSRV) for this crate is Rust 1.78.0.
+The minimum supported Rust version (MSRV) for this crate is Rust 1.81.0.
 Bumping the MSRV is not considered a breaking change, but will not happen in patch releases.
 
 PowerPC has had a higher MSRV of 1.90 starting with https://github.com/libffi-rs/libffi-rs/pull/190.

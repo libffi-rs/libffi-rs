@@ -10,7 +10,7 @@ repository = "https://github.com/libffi-rs/libffi-rs"
 license = "MIT OR Apache-2.0"
 keywords = ["ffi", "libffi", "closure", "c"]
 edition = "2021"
-rust-version = "1.78"
+rust-version = "1.81"
 authors = ["Jesse A. Tov <jesse.tov@gmail.com>"]
 
 [workspace.lints.clippy]
